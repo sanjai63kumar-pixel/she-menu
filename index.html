@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHE Menu</title>
+<meta name="theme-color" content="#04091a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SHE Menu">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-any-192.png">
+<link rel="apple-touch-icon" href="icon-maskable-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Design plan: dark navy app shell like a native mess-menu app; one card per meal, snapped vertically; pill and ring accents in a soft blue. */
+:root{
+  --bg0:#04091a; --bg1:#16233f; --card:#0f1830; --line:#1f2b47; --ink:#eef2fa; --mute:#8b96ae;
+  --accent:#78adff; --accent-bg:rgba(120,173,255,.16); --btn:#e3e8f2; --btn-ink:#0c1530; --drawer:#02050f; --scrim:rgba(0,0,0,.55);
+  --fs:1; color-scheme:dark;
+  --font:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+:root[data-look="light"]{
+  --bg0:#eef2f9; --bg1:#d9e3f3; --card:#ffffff; --line:#d0daec; --ink:#0f1a30; --mute:#586580;
+  --accent:#1d5fd3; --accent-bg:rgba(29,95,211,.12); --btn:#14213d; --btn-ink:#f4f7fc; --drawer:#ffffff; --scrim:rgba(10,20,40,.4);
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(165deg,var(--bg0) 25%,var(--bg1));background-attachment:fixed;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{display:block}
+.app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:18px;padding:12px 18px;min-height:60px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.icon-btn:hover{background:var(--accent-bg)}
+.brand{font-size:1.35rem;font-weight:500;letter-spacing:-.01em}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen[hidden]{display:none}
+/* day navigator */
+.daynav{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 4px}
+.daynav .t{text-align:center}
+.daynav .t b{display:block;font-weight:500;font-size:1.1rem}
+.daynav .t span{font-size:.85rem;color:var(--mute)}
+.pill-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);margin:10px auto;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.pill-btn:disabled{opacity:.35;cursor:default}
+.updown{display:flex;justify-content:center}
+.updown .pill-btn{margin:8px auto 10px;width:44px;height:44px}
+.scroller{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;padding:0 16px 8px;scrollbar-width:none;overscroll-behavior:contain}
+.scroller::-webkit-scrollbar{display:none}
+.card{scroll-snap-align:start;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 24px 20px;overflow-y:auto;scrollbar-width:none}
+.card::-webkit-scrollbar{display:none}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-head h2{margin:0;font-size:calc(1.12rem*var(--fs));font-weight:500;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.badge{font-size:.72rem;font-weight:500;padding:2px 10px;border-radius:99px;background:var(--accent-bg);color:var(--accent)}
+.time{display:block;margin-top:3px;font-size:calc(.85rem*var(--fs));color:var(--mute);font-weight:400}
+.share{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;margin:-6px -8px 0 0;flex:none}
+.share:hover{background:var(--accent-bg)}
+.items{list-style:none;margin:0;padding:0}
+.items li{display:flex;gap:16px;align-items:baseline;padding:7px 0;font-size:calc(1.08rem*var(--fs));line-height:1.35}
+.items li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--mute);transform:translateY(-2px)}
+.note{margin:14px 0 0;font-size:calc(.88rem*var(--fs));color:var(--mute)}
+.link{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.below{display:flex;flex-direction:column;align-items:center;padding-bottom:12px}
+.below .pill-btn{margin:2px auto 6px;width:44px;height:44px}
+.back{height:24px;font-size:.95rem;color:var(--ink)}
+.back[hidden]{display:block;visibility:hidden}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scroller.swap{animation:fadein .18s ease-out}
+/* simple pages */
+.page{flex:1;min-height:0;overflow-y:auto;padding:8px 20px 28px}
+.page h1{margin:6px 0 0;font-size:2rem;font-weight:500;letter-spacing:-.02em}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;border-radius:12px;background:var(--btn);color:var(--btn-ink);font-weight:500}
+.btn.small{width:auto;height:44px;padding:0 18px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 14px 18px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head b{font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;text-align:center}
+.grid .dow{font-size:.78rem;color:var(--mute);padding:6px 0}
+.day{height:44px;width:100%;display:grid;place-items:center;border-radius:12px;font-size:.98rem}
+.day.out{color:var(--mute);opacity:.55}
+.day.today{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent);font-weight:500}
+.day.sel{background:var(--btn);color:var(--btn-ink);font-weight:500;box-shadow:none}
+.seldate{margin:22px 0 14px;font-size:1.1rem}
+.group{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 18px;margin-bottom:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row small{display:block;color:var(--mute);font-size:.85rem}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{padding:8px 14px;min-width:48px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:500}
+.switch{width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.extra{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
+.extra h2{margin:0 0 4px;font-size:1.05rem;font-weight:500}
+.extra .sub{margin:0 0 12px;color:var(--mute);font-size:.88rem}
+.mix{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.mix:first-of-type{border-top:0}
+.mix span{flex:none;color:var(--mute);font-size:.8rem;width:58px}
+.big{font-size:1.5rem;font-weight:500;margin:6px 0 2px}
+/* drawer */
+#scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:10}
+#drawer{position:absolute;top:0;bottom:0;left:0;width:min(82%,320px);background:var(--drawer);border-right:1px solid var(--line);z-index:11;display:flex;flex-direction:column;padding:12px 14px 18px;transform:translateX(-102%);visibility:hidden;transition:transform .22s ease,visibility .22s}
+.open #scrim{opacity:1;visibility:visible}
+.open #drawer{transform:none;visibility:visible}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:0 0 18px 6px}
+.nav{display:flex;flex-direction:column;gap:6px;flex:1}
+.nav button{display:flex;align-items:center;gap:16px;height:48px;padding:0 14px;border-radius:12px;color:var(--ink);text-align:left}
+.nav button svg{color:var(--mute)}
+.nav button[aria-current="page"]{background:var(--accent-bg)}
+.nav button[aria-current="page"] svg{color:var(--accent)}
+.dfoot{border-top:1px solid var(--line);padding-top:16px}
+.dfoot p{margin:14px 0 0;text-align:center;color:var(--mute);font-size:.8rem}
+#toast{position:absolute;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--btn);color:var(--btn-ink);padding:10px 18px;border-radius:99px;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;max-width:88%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <button class="icon-btn" id="openDrawer" aria-label="Open menu"></button>
+    <span class="brand">SHE Menu</span>
+  </header>
+
+  <!-- MENU -->
+  <section class="screen" id="s-menu" aria-label="Meals">
+    <div class="daynav">
+      <button class="icon-btn" id="prevDay" aria-label="Previous day"></button>
+      <div class="t"><b id="dayTitle"></b><span id="dayDate"></span></div>
+      <button class="icon-btn" id="nextDay" aria-label="Next day"></button>
+    </div>
+    <div class="updown"><button class="pill-btn" id="mealUp" aria-label="Previous meal"></button></div>
+    <div class="scroller" id="scroller"></div>
+    <div class="below">
+      <button class="pill-btn" id="mealDown" aria-label="Next meal"></button>
+      <button class="back" id="backToday" hidden>Back to today</button>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="screen" id="s-calendar" hidden aria-label="Calendar">
+    <div class="page">
+      <div class="page-head"><h1>Calendar</h1><button class="btn small" id="calToday">Today</button></div>
+      <div class="cal">
+        <div class="cal-head">
+          <button class="icon-btn" id="calPrev" aria-label="Previous month"></button>
+          <b id="calTitle"></b>
+          <button class="icon-btn" id="calNext" aria-label="Next month"></button>
+        </div>
+        <div class="grid" id="calGrid"></div>
+      </div>
+      <p class="seldate" id="selDate"></p>
+      <button class="btn" id="viewMenu"></button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="s-settings" hidden aria-label="Settings">
+    <div class="page">
+      <div class="page-head"><h1>Settings</h1></div>
+      <div class="group">
+        <div class="row"><div>Theme</div>
+          <div class="seg" id="segTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div class="row"><div>Text size</div>
+          <div class="seg" id="segSize"><button data-v="1">Normal</button><button data-v="1.12">Large</button><button data-v="1.25">Huge</button></div></div>
+        <div class="row"><div>Show meal timings<small>Under each meal name</small></div>
+          <button class="switch" id="swTimes" role="switch" aria-label="Show meal timings"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXTRAS -->
+  <section class="screen" id="s-extras" hidden aria-label="Extras">
+    <div class="page">
+      <div class="page-head"><h1>Extras</h1></div>
+      <div class="extra">
+        <h2>Mixed dry fruits (rotation)</h2>
+        <p class="sub">Packed only. The mix rotates between these three.</p>
+        <div class="mix"><span>Mix 1</span><div>Almonds, Walnuts, Dates, Raisins</div></div>
+        <div class="mix"><span>Mix 2</span><div>Almonds, Cashews, Pistachios, Figs, Raisins</div></div>
+        <div class="mix"><span>Mix 3</span><div>Cashews, Walnuts, Figs, Raisins</div></div>
+      </div>
+      <div class="extra">
+        <h2>Additional provision</h2>
+        <p class="sub">Weight category / weight reduction athletes</p>
+        <div class="big">Boiled Chicken, 150 g</div>
+      </div>
+      <p style="color:var(--mute);font-size:.85rem;margin:20px 4px 0">Menu: Sports Development Authority of Tamil Nadu (SDAT), Sports Hostel of Excellence (College), new menu. The same weekly plan repeats every week.</p>
+    </div>
+  </section>
+
+  <div id="scrim"></div>
+  <aside id="drawer" aria-label="Navigation" aria-hidden="true">
+    <div class="dhead"><span class="brand">SHE Menu</span><button class="icon-btn" id="closeDrawer" aria-label="Close menu"></button></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="dfoot">
+      <button class="btn" id="shareWeek"></button>
+      <p>Sports Hostel of Excellence (College)</p>
+    </div>
+  </aside>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- data (from the SDAT Sports Hostel of Excellence menu) ---------- */
+var LEMON="Lemon Juice with Salt & Sugar";
+var PRE=["Mixed Nuts & Dry Fruits (50 g)","1 Banana","Milk (100 ml)","Post training: "+LEMON];
+var MEALS=[
+ {id:"pre",name:"Pre-Training",time:"5:30 – 5:45 AM",start:330,end:345},
+ {id:"bk",name:"Breakfast",time:"7:45 – 8:45 AM",start:465,end:525},
+ {id:"ln",name:"Lunch",time:"12:30 – 1:30 PM",start:750,end:810},
+ {id:"ev",name:"Pre-Evening Training",time:"4:00 PM",start:960,end:1020},
+ {id:"dn",name:"Dinner",time:"8:00 – 9:00 PM",start:1200,end:1260}
+];
+var DAYS={
+ mon:{name:"Monday",pre:PRE,
+  bk:["Bread with Butter & Jam","Cornflakes","Milk","Honey","Idli","Groundnut Chutney","Sambar","2 Boiled Eggs","Black Chana (50g)"],
+  ln:["Rice","Mixed Vegetable Sambar","Peerkangai Keerai Kootu","Chettinad Fish Fry (100 g)","Rasam","Curd","Apple – 1"],
+  ev:["Oats Porridge (150 ml)","1 Banana",LEMON],
+  dn:["Rice","Chapati","Chicken Curry","Mint Chicken Roast (150 g)","Rasam","Curd","Mixed Vegetable Salad"]},
+ tue:{name:"Tuesday",pre:PRE,
+  bk:["Bread with Butter & Jam","Muesli","Milk","Honey","Millet Pongal","Coconut Chutney","Sambar","Omelette (2 Eggs)","Sprouts (50g)"],
+  ln:["Rice","Manathakkali Kadaiyal","Vendaikaai Poriyal","Chicken with Capsicum Gravy (100 g)","Lemon Rasam","Curd","Pomegranate – 1"],
+  ev:["French Toast","1 Banana",LEMON],
+  dn:["Rice","Idli","Fish Curry","Fish Fry (150 g)","Rasam","Curd","Mixed Vegetable Salad"]},
+ wed:{name:"Wednesday",pre:PRE,
+  bk:["Bread with Butter & Jam","Cornflakes","Milk","Honey","Green Gram Dosa","Groundnut Chutney","2 Boiled Eggs","Black Chana (50g)"],
+  ln:["Vegetable Biryani with Soya Chunks","Raita","Cauliflower & Peas Gravy","Beef/Mutton Roast (100 g)","Curd","Oranges – 1"],
+  ev:["Sweet Potato with Honey","Vegetable Soup","1 Banana",LEMON],
+  dn:["Rice","Chapati","Mutton/Beef Curry","Kerala Mutton/Beef Roast (150 g)","Rasam","Curd","Mixed Vegetable Salad"]},
+ thu:{name:"Thursday",pre:PRE,
+  bk:["Bread with Butter & Jam","Muesli","Milk","Honey","Pongal","Coconut Chutney","Sambar","Half-Boiled Omelette (2 Eggs)","Sprouts (50g)"],
+  ln:["Rice","Morr Kozhambu","Masala Eggs (2)","Kovakkai Poriyal","Moringa Leaves Kootu","Pineapple Rasam","Curd","Pineapple (100 g)"],
+  ev:["Ragi Porridge (150 ml)","Groundnut Sundal (100 g)","1 Banana",LEMON],
+  dn:["Rice","Chapati","Chettinad Chicken Curry","Curry Leaf Chicken Roast (150 g)","Rasam","Curd","Mixed Vegetable Salad"]},
+ fri:{name:"Friday",pre:PRE,
+  bk:["Bread with Butter & Jam","Cornflakes","Milk","Honey","Ragi Idli","Curry Leaf Chutney","Sambar","Half-Boiled Omelette (2 Eggs)","Black Chana (50g)"],
+  ln:["Rice","Arai Keerai Paruppu Kadaiyal","Beetroot Poriyal","Chettinad Chicken Roast (100 g)","Lemon Rasam","Curd","Mosambi – 1"],
+  ev:["Sweet Potato with Honey","Drumstick Leaf Soup","1 Banana",LEMON],
+  dn:["Rice","Egg Noodles with ketchup","Fish Curry","Fish Fry (150 g)","Papad","Rasam","Curd","Mixed Vegetable Salad"]},
+ sat:{name:"Saturday",pre:PRE,
+  bk:["Bread with Butter & Jam","Muesli","Milk","Honey","Poori","Black Chana Masala","2 Boiled Eggs","Sprouts (50g)"],
+  ln:["Rice","Kerala Beef Curry (100 g)","Avarakkai Poriyal","Rasam","Curd","Papad","Moong Dal Payasam (150 ml)","Guavas – 1"],
+  ev:["Black Gram Porridge (150 ml)","Boiled Sweet Corn","1 Banana",LEMON],
+  dn:["Rice","Chapati","Pepper Chicken Gravy (150 g)","Rasam","Curd","Mixed Vegetable Salad"]},
+ sun:{name:"Sunday",pre:["Tea","Mixed Nuts & Dry Fruits (50 g)"],
+  bk:["Bread with Butter & Jam","2 Egg Dosa & Plain Dosa","Tomato Chutney","Sambar","Black Chana (50g)"],
+  ln:["Chicken Biryani/Beef Biryani","Rice","1 Boiled Egg","Rasam","Curd Pachadi","Curd","Ice Cream (100 g)","Banana – 1"],
+  ev:["Tea","Dal Vada","Peanut Chikki (1 Packet)"],
+  dn:["Egg Fried Rice","Chicken Manchurian Gravy (100 g)","Curd","Mixed Vegetable Salad"]}
+};
+var KEYS=["sun","mon","tue","wed","thu","fri","sat"];
+var ORDER=["mon","tue","wed","thu","fri","sat","sun"];
+
+/* ---------- icons ---------- */
+var ICON={
+ menu:'<path d="M3 12h18M3 6h18M3 18h18"/>',
+ x:'<path d="M18 6L6 18M6 6l12 12"/>',
+ left:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+ right:'<path d="M5 12h14M12 5l7 7-7 7"/>',
+ up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+ down:'<path d="M12 5v14M19 12l-7 7-7-7"/>',
+ cl:'<path d="M15 18l-6-6 6-6"/>',
+ cr:'<path d="M9 18l6-6-6-6"/>',
+ send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+ utensils:'<path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3zm0 0v7"/>',
+ cal:'<path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
+ sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+ info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.83 3.98"/>'
+};
+function ic(n,s){s=s||22;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>';}
+function $(id){return document.getElementById(id);}
+
+/* ---------- helpers ---------- */
+function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+function shortDate(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});}
+function longDate(d){return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function minutesNow(){var n=new Date();return n.getHours()*60+n.getMinutes();}
+
+/* ---------- state + settings ---------- */
+var st={screen:"menu",sel:startOfDay(new Date()),idx:0,cal:startOfDay(new Date()),todayKey:startOfDay(new Date()).getTime()};
+var cfg={theme:"dark",size:"1",times:true};
+try{var saved=JSON.parse(localStorage.getItem("she-menu-cfg")||"{}");if(saved.theme)cfg.theme=saved.theme;if(saved.size)cfg.size=saved.size;if(typeof saved.times==="boolean")cfg.times=saved.times;}catch(e){}
+function saveCfg(){try{localStorage.setItem("she-menu-cfg",JSON.stringify(cfg));}catch(e){}}
+function applyCfg(){
+  document.documentElement.setAttribute("data-look",cfg.theme);
+  document.documentElement.style.setProperty("--fs",cfg.size);
+  [].forEach.call($("segTheme").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.v===cfg.theme));});
+  [].forEach.call($("segSize").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.v===cfg.size));});
+  $("swTimes").setAttribute("aria-checked",String(cfg.times));
+}
+
+/* ---------- toast + copy ---------- */
+var toastT;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("show");},2200);}
+function copyText(text,okMsg){
+  function fallback(){
+    try{var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var ok=document.execCommand("copy");document.body.removeChild(ta);toast(ok?okMsg:"Could not copy. Select the text and copy it by hand.");}
+    catch(e){toast("Could not copy. Select the text and copy it by hand.");}
+  }
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast(okMsg);},fallback);}else{fallback();}}catch(e){fallback();}
+}
+function mealText(date,i){
+  var d=DAYS[KEYS[date.getDay()]],m=MEALS[i];
+  return m.name+" ("+m.time+")\n"+d.name+", "+shortDate(date)+"\n"+d[m.id].map(function(x){return "• "+x;}).join("\n");
+}
+function weekText(){
+  return "SHE Menu: weekly plan\n\n"+ORDER.map(function(k){
+    var d=DAYS[k];
+    return d.name.toUpperCase()+"\n"+MEALS.map(function(m){return m.name+" ("+m.time+"): "+d[m.id].join(", ");}).join("\n");
+  }).join("\n\n")+"\n\nAdditional provision (weight reduction athletes): Boiled Chicken, 150 g";
+}
+
+/* ---------- menu screen ---------- */
+var scroller=$("scroller");
+function focusIndex(){var m=minutesNow();for(var i=0;i<MEALS.length;i++){if(m<=MEALS[i].end)return i;}return MEALS.length-1;}
+function isToday(){return sameDay(st.sel,startOfDay(new Date()));}
+function dayLabel(){
+  var t=startOfDay(new Date()),diff=Math.round((st.sel-t)/86400000);
+  if(diff===0)return "Today";if(diff===1)return "Tomorrow";if(diff===-1)return "Yesterday";
+  return DAYS[KEYS[st.sel.getDay()]].name;
+}
+function renderCards(){
+  var d=DAYS[KEYS[st.sel.getDay()]],today=isToday(),m=minutesNow(),fi=focusIndex(),html="";
+  MEALS.forEach(function(meal,i){
+    var badge="";
+    if(today){if(m>=meal.start&&m<=meal.end)badge='<span class="badge">Now</span>';else if(m<meal.start&&i===fi)badge='<span class="badge">Next</span>';}
+    html+='<article class="card" data-i="'+i+'" aria-label="'+meal.name+'">'+
+      '<div class="card-head"><h2><span>'+meal.name+'</span>'+badge+(cfg.times?'<span class="time" style="flex-basis:100%">'+meal.time+'</span>':'')+'</h2>'+
+      '<button class="share" data-share="'+i+'" aria-label="Copy '+meal.name+' menu to share">'+ic("send",22)+'</button></div>'+
+      '<ul class="items">'+d[meal.id].map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+'</ul>'+
+      (meal.id==="pre"?'<p class="note">The dry fruit mix rotates. <button class="link" data-go="extras">See the mixes</button></p>':'')+
+    '</article>';
+  });
+  scroller.innerHTML=html;
+  sizeCards();
+}
+function sizeCards(){
+  var h=Math.max(scroller.clientHeight-16,200);
+  [].forEach.call(scroller.children,function(c){c.style.height=h+"px";});
+}
+function pitch(){var c=scroller.firstElementChild;return c?c.offsetHeight+12:1;}
+function goMeal(i,smooth){
+  i=Math.max(0,Math.min(MEALS.length-1,i));st.idx=i;
+  scroller.scrollTo({top:i*pitch(),behavior:smooth?"smooth":"auto"});
+  updateArrows();
+}
+function updateArrows(){$("mealUp").disabled=st.idx<=0;$("mealDown").disabled=st.idx>=MEALS.length-1;}
+function renderDay(opts){
+  opts=opts||{};
+  $("dayTitle").textContent=dayLabel();
+  $("dayDate").textContent=shortDate(st.sel);
+  $("backToday").hidden=isToday();
+  renderCards();
+  var idx=isToday()?focusIndex():0;
+  if(opts.keepIdx)idx=st.idx;
+  requestAnimationFrame(function(){goMeal(idx,false);});
+  if(opts.animate){scroller.classList.remove("swap");void scroller.offsetWidth;scroller.classList.add("swap");}
+}
+function shiftDay(n){st.sel=addDays(st.sel,n);st.cal=new Date(st.sel);renderDay({animate:true});}
+var raf;
+scroller.addEventListener("scroll",function(){
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(function(){st.idx=Math.max(0,Math.min(MEALS.length-1,Math.round(scroller.scrollTop/pitch())));updateArrows();});
+},{passive:true});
+scroller.addEventListener("click",function(e){
+  var s=e.target.closest("[data-share]");
+  if(s){var i=+s.dataset.share;copyText(mealText(st.sel,i),MEALS[i].name+" menu copied");return;}
+  var g=e.target.closest("[data-go]");
+  if(g){showScreen(g.dataset.go);}
+});
+var tx=0,ty=0;
+scroller.addEventListener("touchstart",function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+scroller.addEventListener("touchend",function(e){
+  var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>70&&Math.abs(dx)>1.6*Math.abs(dy)){shiftDay(dx<0?1:-1);}
+},{passive:true});
+$("prevDay").onclick=function(){shiftDay(-1);};
+$("nextDay").onclick=function(){shiftDay(1);};
+$("mealUp").onclick=function(){goMeal(st.idx-1,true);};
+$("mealDown").onclick=function(){goMeal(st.idx+1,true);};
+$("backToday").onclick=function(){st.sel=startOfDay(new Date());st.cal=new Date(st.sel);renderDay({animate:true});};
+window.addEventListener("resize",function(){sizeCards();goMeal(st.idx,false);});
+
+/* ---------- calendar ---------- */
+function renderCalendar(){
+  var y=st.cal.getFullYear(),mo=st.cal.getMonth(),first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate();
+  var weeks=Math.ceil((first.getDay()+dim)/7),start=addDays(first,-first.getDay()),today=startOfDay(new Date());
+  $("calTitle").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  var html="SMTWTFS".split("").map(function(_,i){return '<div class="dow">'+["Su","Mo","Tu","We","Th","Fr","Sa"][i]+'</div>';}).join("");
+  for(var i=0;i<weeks*7;i++){
+    var d=addDays(start,i),cls="day";
+    if(d.getMonth()!==mo)cls+=" out";
+    if(sameDay(d,today))cls+=" today";
+    if(sameDay(d,st.sel))cls+=" sel";
+    html+='<button class="'+cls+'" data-t="'+d.getTime()+'" aria-label="'+longDate(d)+'"'+(sameDay(d,st.sel)?' aria-current="date"':'')+'>'+d.getDate()+'</button>';
+  }
+  $("calGrid").innerHTML=html;
+  $("selDate").textContent=longDate(st.sel);
+  $("viewMenu").innerHTML=ic("utensils",20)+"<span>View menu</span>";
+}
+$("calGrid").addEventListener("click",function(e){
+  var b=e.target.closest("[data-t]");if(!b)return;
+  st.sel=startOfDay(new Date(+b.dataset.t));
+  if(st.sel.getMonth()!==st.cal.getMonth())st.cal=new Date(st.sel);
+  renderCalendar();
+});
+$("calPrev").onclick=function(){st.cal=new Date(st.cal.getFullYear(),st.cal.getMonth()-1,1);renderCalendar();};
+$("calNext").onclick=function(){st.cal=new Date(st.cal.getFullYear(),st.cal.getMonth()+1,1);renderCalendar();};
+$("calToday").onclick=function(){st.sel=startOfDay(new Date());st.cal=new Date(st.sel);renderCalendar();};
+$("viewMenu").onclick=function(){showScreen("menu");};
+
+/* ---------- screens + drawer ---------- */
+var NAV=[["menu","Menu","utensils"],["calendar","Calendar","cal"],["settings","Settings","sliders"],["extras","Extras","info"]];
+function renderNav(){
+  $("nav").innerHTML=NAV.map(function(n){return '<button data-s="'+n[0]+'"'+(st.screen===n[0]?' aria-current="page"':'')+'>'+ic(n[2],22)+'<span>'+n[1]+'</span></button>';}).join("");
+}
+function showScreen(name){
+  st.screen=name;
+  NAV.forEach(function(n){$("s-"+n[0]).hidden=(n[0]!==name);});
+  if(name==="menu"){renderDay({animate:false});}
+  if(name==="calendar"){renderCalendar();}
+  renderNav();setDrawer(false);
+}
+function setDrawer(open){
+  $("app").classList.toggle("open",open);
+  $("drawer").setAttribute("aria-hidden",String(!open));
+  if(open){$("closeDrawer").focus();}
+}
+$("openDrawer").onclick=function(){setDrawer(true);};
+$("closeDrawer").onclick=function(){setDrawer(false);$("openDrawer").focus();};
+$("scrim").onclick=function(){setDrawer(false);};
+$("nav").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(b)showScreen(b.dataset.s);});
+$("shareWeek").innerHTML=ic("share",20)+"<span>Copy week menu</span>";
+$("shareWeek").onclick=function(){copyText(weekText(),"Week menu copied");};
+
+/* settings */
+$("segTheme").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;cfg.theme=b.dataset.v;saveCfg();applyCfg();});
+$("segSize").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;cfg.size=b.dataset.v;saveCfg();applyCfg();sizeCards();});
+$("swTimes").onclick=function(){cfg.times=!cfg.times;saveCfg();applyCfg();if(st.screen==="menu")renderDay({keepIdx:true});};
+
+/* keyboard */
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){setDrawer(false);return;}
+  if(st.screen!=="menu"||$("app").classList.contains("open"))return;
+  if(e.key==="ArrowLeft")shiftDay(-1);
+  else if(e.key==="ArrowRight")shiftDay(1);
+  else if(e.key==="ArrowUp"){e.preventDefault();goMeal(st.idx-1,true);}
+  else if(e.key==="ArrowDown"){e.preventDefault();goMeal(st.idx+1,true);}
+});
+
+/* keep "Now" badge and the date current */
+function tick(){
+  var t=startOfDay(new Date()).getTime();
+  if(t!==st.todayKey){st.todayKey=t;st.sel=new Date(t);st.cal=new Date(t);if(st.screen==="menu")renderDay({});else if(st.screen==="calendar")renderCalendar();return;}
+  if(st.screen==="menu"&&isToday()){var keep=st.idx;renderCards();requestAnimationFrame(function(){goMeal(keep,false);});}
+}
+setInterval(tick,60000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)tick();});
+
+/* icons in static buttons */
+$("openDrawer").innerHTML=ic("menu",26);
+$("closeDrawer").innerHTML=ic("x",24);
+$("prevDay").innerHTML=ic("left",24);
+$("nextDay").innerHTML=ic("right",24);
+$("mealUp").innerHTML=ic("up",20);
+$("mealDown").innerHTML=ic("down",20);
+$("calPrev").innerHTML=ic("cl",22);
+$("calNext").innerHTML=ic("cr",22);
+
+applyCfg();renderNav();renderDay({});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+}
+})();
+</script>
+</body>
+</html>

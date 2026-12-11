@@ -1,0 +1,17 @@
+{
+  "name": "SHE Menu",
+  "short_name": "SHE Menu",
+  "description": "Weekly meal menu for the Sports Hostel of Excellence",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#04091a",
+  "theme_color": "#04091a",
+  "icons": [
+    { "src": "icon-any-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-any-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
